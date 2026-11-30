@@ -137,6 +137,14 @@ class AuthController {
             return apiError(res, 401, "Invalid email or password");
         }
 
+        // Get role automatically from database
+        const allowedRoles = ["admin", "user"];
+
+        if (!allowedRoles.includes(user.role)) {
+            return apiError(res, 403, "Invalid user role");
+        }
+
+        // Generate access token
         const accessToken = jwt.sign(
             {
                 id: user._id.toString(),
@@ -149,6 +157,7 @@ class AuthController {
             }
         );
 
+        // Generate refresh token
         const refreshToken = jwt.sign(
             {
                 id: user._id.toString(),
@@ -172,6 +181,7 @@ class AuthController {
             refreshToken,
         });
     });
+
 }
 
 module.exports = AuthController;

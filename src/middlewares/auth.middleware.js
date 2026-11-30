@@ -27,29 +27,33 @@ class RoleMiddleware {
         };
     };
 
+
     static validateRole = async (req, res, next) => {
         try {
-            const { email, role } = req.body;
+            const { email } = req.body;
 
             const allowedRoles = ["admin", "user"];
 
-            if (!role || !allowedRoles.includes(role)) {
-                return res.status(400).json({
-                    status: false,
-                    message: "Invalid login role",
-                });
-            }
-
             const user = await User.findOne({ email });
 
-            if (!user || user.role !== role) {
-                return res.status(403).json({
+            if (!user) {
+                return res.status(401).json({
                     status: false,
-                    message: "You are not authorized to login with this role",
+                    message: "Invalid email or password",
                 });
             }
 
+            if (!allowedRoles.includes(user.role)) {
+                return res.status(403).json({
+                    status: false,
+                    message: "Invalid user role",
+                });
+            }
+
+            req.userRole = user.role;
+
             next();
+
         } catch (error) {
             return res.status(500).json({
                 status: false,
@@ -57,6 +61,7 @@ class RoleMiddleware {
             });
         }
     };
+
 }
 
 module.exports = RoleMiddleware;

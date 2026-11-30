@@ -120,7 +120,6 @@ router.post(
  */
 router.post(
     "/login",
-    Validation.validate(AuthValidation.login),
     RoleMiddleware.validateRole,
     AuthController.loginUser
 );

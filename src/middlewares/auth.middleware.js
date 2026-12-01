@@ -1,3 +1,7 @@
+
+const User = require("../models/user.model");
+
+
 class RoleMiddleware {
     static authorize = (...allowedRoles) => {
         return (req, res, next) => {

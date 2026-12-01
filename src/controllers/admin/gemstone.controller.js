@@ -1,5 +1,5 @@
 
-const Gemstone = require("../models/Gemstone");
+const Gemstone = require("../../models/adminModel/gemsstone.model");
 
 class GemstoneController {
 

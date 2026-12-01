@@ -5,7 +5,6 @@ const router = express.Router();
 const AuthController = require("../controllers/auth/auth.controller");
 const Validation = require("../validations/index");
 const AuthValidation = require("../validations/auth.validation");
-const RoleMiddleware = require("../middlewares/auth.middleware");
 
 /**
  * @swagger
@@ -120,7 +119,6 @@ router.post(
  */
 router.post(
     "/login",
-    RoleMiddleware.validateRole,
     AuthController.loginUser
 );
 router.get("/verify-email/:token", AuthController.verifyEmail);

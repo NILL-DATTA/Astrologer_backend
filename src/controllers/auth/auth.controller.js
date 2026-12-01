@@ -114,18 +114,20 @@ class AuthController {
     static loginUser = asyncHandler(async (req, res) => {
         const { email, password } = req.body;
 
-        const user = await User.findOne({ email });
+        if (!email || !password) {
+            return apiError(res, 400, "Email and password are required");
+        }
+
+        const user = await User.findOne({
+            email: email.toLowerCase().trim(),
+        });
 
         if (!user) {
             return apiError(res, 401, "Invalid email or password");
         }
 
         if (!user.isVerified) {
-            return apiError(
-                res,
-                403,
-                "Please verify your email before logging in"
-            );
+            return apiError(res, 403, "Please verify your email first");
         }
 
         const isPasswordMatch = await bcrypt.compare(
@@ -137,14 +139,12 @@ class AuthController {
             return apiError(res, 401, "Invalid email or password");
         }
 
-        // Get role automatically from database
-        const allowedRoles = ["admin", "user"];
+        const allowedRoles = ["admin", "user", "astrologer"];
 
         if (!allowedRoles.includes(user.role)) {
             return apiError(res, 403, "Invalid user role");
         }
 
-        // Generate access token
         const accessToken = jwt.sign(
             {
                 id: user._id.toString(),
@@ -157,7 +157,6 @@ class AuthController {
             }
         );
 
-        // Generate refresh token
         const refreshToken = jwt.sign(
             {
                 id: user._id.toString(),

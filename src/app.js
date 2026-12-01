@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -5,17 +6,17 @@ const compression = require("compression");
 const swaggerUi = require("swagger-ui-express");
 
 const swaggerSpec = require("./config/swagger.config");
+const routes = require("./routes/index");
 
 const app = express();
 
-// Security headers — "helmet" was already a dependency but was never
-// actually wired up in the old app.js.
+// Security
 app.use(helmet());
 
-// Gzip/deflate every JSON response. The dasha endpoints especially
-// benefit from this on top of the lazy-loading split in the routes.
+// Compression
 app.use(compression());
 
+// CORS
 app.use(
     cors({
         origin: [
@@ -30,11 +31,36 @@ app.use(
     })
 );
 
+// Body Parser
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-app.use(require("./routes/index"));
+// API Routes
+app.use("/", routes);
 
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// Swagger Documentation
+app.use(
+    "/api-docs",
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec)
+);
+
+// 404 Handler
+app.use((req, res) => {
+    return res.status(404).json({
+        status: false,
+        message: "Route not found",
+        path: req.originalUrl,
+    });
+});
+
+app.use((err, req, res, next) => {
+    console.error("Server Error:", err);
+
+    return res.status(err.status || 500).json({
+        status: false,
+        message: err.message || "Internal Server Error",
+    });
+});
 
 module.exports = app;

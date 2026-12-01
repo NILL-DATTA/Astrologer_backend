@@ -1,15 +1,12 @@
 const express = require("express");
-const authChecker= require("../middlewares/auth.middleware")
+const verifyAccessToken= require("../middlewares/verify.middleware")
 const router = express.Router();
 
 const astrologyController = require("../controllers/astrology/astrology.controller");
 const kundaliController = require("../controllers/kundali/kundali.controller");
 const dashaController = require("../controllers/kundali/dasha.controller");
 
-const authMiddleware = require("../middlewares/auth.middleware");
 
-// Apply authentication middleware once
-router.use(authMiddleware);
 
 
 // ===============================
@@ -17,12 +14,12 @@ router.use(authMiddleware);
 // ===============================
 
 router.post(
-    "/birth-details",authChecker,
+    "/birth-details",verifyAccessToken,
     astrologyController.saveBirthDetails
 );
 
 router.get(
-    "/birth-details",authChecker,
+    "/birth-details",verifyAccessToken,
     astrologyController.getBirthDetails
 );
 
@@ -32,57 +29,57 @@ router.get(
 // ===============================
 
 router.get(
-    "/kundli",authChecker,
+    "/kundli",verifyAccessToken,
     kundaliController.generateKundli
 );
 
 router.get(
-    "/planets",authChecker,
+    "/planets",verifyAccessToken,
     kundaliController.getPlanetPositions
 );
 
 router.get(
-    "/houses",authChecker,
+    "/houses",verifyAccessToken,
     kundaliController.getHouseDetails
 );
 
 router.get(
-    "/lagna",authChecker,
+    "/lagna",verifyAccessToken,
     kundaliController.getLagnaDetails
 );
 
 router.get(
-    "/rashi",authChecker,
+    "/rashi",verifyAccessToken,
     kundaliController.getRashiDetails
 );
 
 router.get(
-    "/nakshatra",authChecker,
+    "/nakshatra",verifyAccessToken,
     kundaliController.getNakshatraDetails
 );
 
 router.get(
-    "/planet-strength",authChecker,
+    "/planet-strength",verifyAccessToken,
     kundaliController.getPlanetaryStrength
 );
 
 router.get(
-    "/aspects",authChecker,
+    "/aspects",verifyAccessToken,
     kundaliController.getPlanetaryAspects
 );
 
 router.get(
-    "/yogas",authChecker,
+    "/yogas",verifyAccessToken,
     kundaliController.getYogas
 );
 
 router.get(
-    "/doshas",authChecker,
+    "/doshas",verifyAccessToken,
     kundaliController.getDoshas
 );
 
 router.get(
-    "/chart",authChecker,
+    "/chart",verifyAccessToken,
     kundaliController.getChartData
 );
 
@@ -92,22 +89,22 @@ router.get(
 // ===============================
 
 router.get(
-    "/dasha/summary",authChecker,
+    "/dasha/summary",verifyAccessToken,
     dashaController.getDashaSummary
 );
 
 router.get(
-    "/dasha/antardasha",authChecker,
+    "/dasha/antardasha",verifyAccessToken,
     dashaController.getAntardasha
 );
 
 router.get(
-    "/dasha/pratyantardasha",authChecker,
+    "/dasha/pratyantardasha",verifyAccessToken,
     dashaController.getPratyantardasha
 );
 
 router.get(
-    "/dasha/full",authChecker,
+    "/dasha/full",verifyAccessToken,
     dashaController.getFullDasha
 );
 

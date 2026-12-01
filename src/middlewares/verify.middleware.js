@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const { apiError } = require("../../utils/apiResponse");
+const { apiError } = require("../utils/apiResponse");
 
 const verifyAccessToken = (req, res, next) => {
     try {

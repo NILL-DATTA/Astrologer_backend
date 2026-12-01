@@ -6,7 +6,6 @@ const { apiSuccess, apiError } = require("../../utils/apiResponse");
 class AstrologyController {
     static saveBirthDetails = asyncHandler(async (req, res) => {
         const userId = req.user.id;
-
         const {
             dateOfBirth,
             timeOfBirth,

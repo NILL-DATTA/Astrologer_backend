@@ -1,6 +1,6 @@
 
 const asyncHandler = require("../../utils/asyncHandler");
-const Gemstone = require("../../models/adminModel/gemstone.model");
+const Gemstone = require("../../models/adminModel/gemsstone.model");
 
 class UserGemstoneController {
 

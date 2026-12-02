@@ -1,5 +1,5 @@
 
-const Astrologer = require("../../models/astrologer.model");
+const Astrologer = require("../../models/adminModel/astrolger.model");
 const asyncHandler = require("express-async-handler");
 const AstrologerValidation = require("../../validations/astrologer.validation");
 

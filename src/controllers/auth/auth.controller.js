@@ -68,6 +68,8 @@ class AuthController {
             201
         );
     });
+
+
     static verifyEmail = asyncHandler(async (req, res) => {
         const { token } = req.params;
 

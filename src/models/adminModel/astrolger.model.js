@@ -28,6 +28,12 @@ const astrologerSchema = new mongoose.Schema(
             type: [String],
             required: true,
         },
+
+        category: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "AstrologerCategory",
+            required: true,
+        },
         languages: {
             type: [String],
             default: [],

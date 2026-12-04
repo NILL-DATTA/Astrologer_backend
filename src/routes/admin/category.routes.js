@@ -4,7 +4,6 @@ const router = express.Router();
 
 const AstrologerCategoryController = require("../../controllers/admin/category.controller");
 
-const { verifyAdmin } = require("../../middleware/adminAuth");
 
 const RoleMiddleware = require("../../middlewares/auth.middleware");
 

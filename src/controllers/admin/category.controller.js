@@ -98,19 +98,22 @@ class AstrologerCategoryController {
             });
         }
 
-        const existingCategory = await Category.findOne({
-            _id: { $ne: req.params.id },
-            $or: [
-                ...(value.name ? [{ name: value.name }] : []),
-                ...(value.slug ? [{ slug: value.slug }] : []),
-            ],
-        });
+        if (value.name || value.slug) {
+            const conditions = [];
+            if (value.name) conditions.push({ name: value.name });
+            if (value.slug) conditions.push({ slug: value.slug });
 
-        if (existingCategory) {
-            return res.status(409).json({
-                success: false,
-                message: "Category name or slug already exists",
+            const existingCategory = await Category.findOne({
+                _id: { $ne: req.params.id },
+                $or: conditions,
             });
+
+            if (existingCategory) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Category name or slug already exists",
+                });
+            }
         }
 
         const category = await Category.findByIdAndUpdate(

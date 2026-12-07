@@ -4,6 +4,7 @@ const Joi = require("joi");
 class AstrologerValidation {
 
     static createAstrologerSchema = Joi.object({
+        category: Joi.string().hex().length(24).required(),
         name: Joi.string().trim().required(),
         email: Joi.string().email().required(),
         phone: Joi.string().required(),
@@ -22,6 +23,7 @@ class AstrologerValidation {
     });
 
     static updateAstrologerSchema = Joi.object({
+        category: Joi.string().hex().length(24),
         name: Joi.string().trim(),
         email: Joi.string().email(),
         phone: Joi.string(),

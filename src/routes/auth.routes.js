@@ -122,11 +122,9 @@ router.post(
     AuthController.loginUser
 );
 router.get("/verify-email/:token", AuthController.verifyEmail);
-router.get("/test", (req, res) => {
-    return res.status(200).json({
-        status: true,
-        message: "Auth route working"
-    });
-});
+
+router.post("/refresh-token", AuthController.refreshToken);
+
+router.post("/logout", AuthController.logoutUser);
 
 module.exports = router;

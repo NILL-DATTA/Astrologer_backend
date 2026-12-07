@@ -70,6 +70,81 @@ class AuthController {
     });
 
 
+    static loginUser = asyncHandler(async (req, res) => {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return apiError(res, 400, "Email and password are required");
+        }
+
+        const user = await User.findOne({
+            email: email.toLowerCase().trim(),
+        });
+
+        if (!user) {
+            return apiError(res, 401, "Invalid email or password");
+        }
+
+        if (!user.isVerified) {
+            return apiError(res, 403, "Please verify your email first");
+        }
+
+        const isPasswordMatch = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!isPasswordMatch) {
+            return apiError(res, 401, "Invalid email or password");
+        }
+
+        const allowedRoles = ["admin", "user", "astrologer"];
+
+        if (!allowedRoles.includes(user.role)) {
+            return apiError(res, 403, "Invalid user role");
+        }
+
+        const accessToken = jwt.sign(
+            {
+                id: user._id.toString(),
+                email: user.email,
+                role: user.role,
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: process.env.ACCESS_TOKEN_EXPIRES_IN || "50m",
+            }
+        );
+
+        const refreshToken = jwt.sign(
+            {
+                id: user._id.toString(),
+            },
+            process.env.REFRESH_TOKEN_SECRET,
+            {
+                expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || "7d",
+            }
+        );
+
+        // IMPORTANT: Save refresh token in database
+        user.refreshToken = refreshToken;
+        await user.save();
+
+        return apiSuccess(res, "Login successful", {
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                phone: user.phone,
+                role: user.role,
+                isVerified: user.isVerified,
+            },
+            accessToken,
+            refreshToken,
+        });
+    });
+
+
     static verifyEmail = asyncHandler(async (req, res) => {
         const { token } = req.params;
 
@@ -113,38 +188,34 @@ class AuthController {
     });
 
 
-    static loginUser = asyncHandler(async (req, res) => {
-        const { email, password } = req.body;
+    static refreshToken = asyncHandler(async (req, res) => {
+        const { refreshToken } = req.body;
 
-        if (!email || !password) {
-            return apiError(res, 400, "Email and password are required");
+        console.log("Received Refresh Token:", refreshToken);
+
+        if (!refreshToken) {
+            return apiError(res, 401, "Refresh token is required");
         }
 
-        const user = await User.findOne({
-            email: email.toLowerCase().trim(),
-        });
+        let decoded;
 
-        if (!user) {
-            return apiError(res, 401, "Invalid email or password");
+        try {
+            decoded = jwt.verify(
+                refreshToken,
+                process.env.REFRESH_TOKEN_SECRET
+            );
+        } catch (error) {
+            return apiError(res, 401, "Invalid or expired refresh token");
+        }
+
+        const user = await User.findById(decoded.id);
+
+        if (!user || user.refreshToken !== refreshToken) {
+            return apiError(res, 401, "Invalid refresh token");
         }
 
         if (!user.isVerified) {
             return apiError(res, 403, "Please verify your email first");
-        }
-
-        const isPasswordMatch = await bcrypt.compare(
-            password,
-            user.password
-        );
-
-        if (!isPasswordMatch) {
-            return apiError(res, 401, "Invalid email or password");
-        }
-
-        const allowedRoles = ["admin", "user", "astrologer"];
-
-        if (!allowedRoles.includes(user.role)) {
-            return apiError(res, 403, "Invalid user role");
         }
 
         const accessToken = jwt.sign(
@@ -155,33 +226,38 @@ class AuthController {
             },
             process.env.JWT_SECRET,
             {
-                expiresIn: process.env.ACCESS_TOKEN_EXPIRES_IN || "5m",
+                expiresIn: process.env.ACCESS_TOKEN_EXPIRES_IN || "10m",
             }
         );
 
-        const refreshToken = jwt.sign(
-            {
-                id: user._id.toString(),
-            },
-            process.env.REFRESH_TOKEN_SECRET,
-            {
-                expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || "7d",
-            }
-        );
-
-        return apiSuccess(res, "Login successful", {
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                phone: user.phone,
-                role: user.role,
-                isVerified: user.isVerified,
-            },
+        return apiSuccess(res, "Access token refreshed successfully", {
             accessToken,
-            refreshToken,
         });
     });
+
+    static logoutUser = asyncHandler(async (req, res) => {
+        const { refreshToken } = req.body;
+
+        if (!refreshToken) {
+            return apiError(res, 400, "Refresh token is required");
+        }
+
+        const user = await User.findOne({
+            refreshToken,
+        });
+
+        if (!user) {
+            return apiError(res, 401, "Invalid refresh token");
+        }
+
+        user.refreshToken = null;
+
+        await user.save();
+
+        return apiSuccess(res, "Logout successful");
+    });
+
+
 
 }
 

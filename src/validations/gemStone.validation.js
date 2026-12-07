@@ -3,6 +3,22 @@ const Joi = require("joi");
 
 class GemstoneValidation {
 
+  // PUBLIC GEMSTONE QUERY VALIDATION
+  static getGemstones = Joi.object({
+    page: Joi.number().integer().min(1).default(1),
+    limit: Joi.number().integer().min(1).max(100).default(10),
+    search: Joi.string().trim().allow("").optional(),
+    category: Joi.string().trim().optional(),
+    planet: Joi.string().trim().optional(),
+    sortBy: Joi.string().valid("name", "price", "createdAt").default("createdAt"),
+    order: Joi.string().valid("asc", "desc").default("desc")
+  });
+
+  // PUBLIC GEMSTONE ID PARAM VALIDATION
+  static getGemstoneById = Joi.object({
+    id: Joi.string().hex().length(24).required()
+  });
+
   // CREATE GEMSTONE VALIDATION
   static createGemstone = Joi.object({
     name: Joi.string().trim().required(),

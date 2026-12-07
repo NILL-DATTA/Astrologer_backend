@@ -8,6 +8,9 @@ const Gemstone = require("../../models/adminModel/gemsstone.model");
 
 class CartController {
     static addToCart = asyncHandler(async (req, res) => {
+
+        console.log("CART CONTROLLER HIT");
+        console.log("USER:", req.user);
         const userId = req.user.id;
         const { gemstoneId, quantity } = req.body;
 

@@ -2,6 +2,8 @@ const jwt = require("jsonwebtoken");
 const { apiError } = require("../utils/apiResponse");
 
 const verifyAccessToken = (req, res, next) => {
+    console.log("🔥 AUTH MIDDLEWARE HIT");
+
     try {
         const authHeader = req.headers.authorization;
 
@@ -16,20 +18,17 @@ const verifyAccessToken = (req, res, next) => {
             process.env.JWT_SECRET
         );
 
+        console.log("DECODED JWT:", decoded);
+
         req.user = decoded;
+
+        console.log("USER ASSIGNED:", req.user);
 
         next();
 
     } catch (error) {
-        if (error.name === "TokenExpiredError") {
-            return apiError(res, 401, "Access token expired");
-        }
-
-        if (error.name === "JsonWebTokenError") {
-            return apiError(res, 401, "Invalid access token");
-        }
-
-        return apiError(res, 500, "Authentication failed");
+        console.log("JWT ERROR:", error.message);
+        return apiError(res, 401, "Authentication failed");
     }
 };
 

@@ -3,11 +3,10 @@ const mongoose = require("mongoose");
 const asyncHandler = require("../../utils/asyncHandler");
 
 const Cart = require("../../models/cart.model");
-const Gemstone = require("../../models/adminModel/gemstone.model");
+const Gemstone = require("../../models/adminModel/gemsstone.model");
+
 
 class CartController {
-
-
     static addToCart = asyncHandler(async (req, res) => {
         const userId = req.user.id;
         const { gemstoneId, quantity } = req.body;

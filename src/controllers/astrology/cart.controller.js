@@ -120,7 +120,11 @@ class CartController {
 
     static updateCartItem = asyncHandler(async (req, res) => {
         const userId = req.user.id;
-        const { itemId } = req.validated.params;
+
+
+        const { itemId } = req.params;
+
+
         const { quantity } = req.body;
 
         const cart = await Cart.findOne({ user: userId });
@@ -166,7 +170,8 @@ class CartController {
 
     static removeCartItem = asyncHandler(async (req, res) => {
         const userId = req.user.id;
-        const { itemId } = req.validated.params;
+
+        const { itemId } = req.params;
 
         const cart = await Cart.findOne({ user: userId });
 

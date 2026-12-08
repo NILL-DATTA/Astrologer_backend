@@ -1,44 +1,58 @@
-
 const express = require("express");
 const router = express.Router();
 
 const GemstoneValidation = require("../../validations/gemStone.validation");
 const GemstoneController = require("../../controllers/admin/gemstone.controller");
 const Validation = require("../../validations");
+const MulterConfig = require("../../config/multer");
 
-// CREATE GEMSTONE
+const upload = MulterConfig.upload();
+
 router.post(
     "/gemstones/create",
+    upload.fields([
+        { name: "image", maxCount: 1 },
+        { name: "gallery", maxCount: 10 }
+    ]),
     Validation.validate(GemstoneValidation.createGemstone),
     GemstoneController.createGemstone
 );
 
-// GET ALL GEMSTONES
 router.get(
     "/gemstones/all",
     GemstoneController.getAllGemstones
 );
 
-// GET SINGLE GEMSTONE
 router.get(
     "/gemstones/:id",
     GemstoneController.getGemstoneById
 );
 
-// UPDATE GEMSTONE
 router.put(
     "/gemstones/:id",
+    upload.fields([
+        { name: "image", maxCount: 1 },
+        { name: "gallery", maxCount: 10 }
+    ]),
     Validation.validate(GemstoneValidation.updateGemstone),
     GemstoneController.updateGemstone
 );
 
-// DELETE GEMSTONE
+router.delete(
+    "/gemstones/:id/image",
+    GemstoneController.deleteMainImage
+);
+
+router.delete(
+    "/gemstones/:id/gallery/:imageId",
+    GemstoneController.deleteGalleryImage
+);
+
 router.delete(
     "/gemstones/:id",
     GemstoneController.deleteGemstone
 );
 
-// UPDATE STATUS
 router.patch(
     "/gemstones/:id/status",
     Validation.validate(GemstoneValidation.updateStatus),

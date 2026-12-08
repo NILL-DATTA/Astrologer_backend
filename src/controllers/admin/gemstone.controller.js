@@ -1,10 +1,11 @@
-
 const Gemstone = require("../../models/adminModel/gemsstone.model");
+const CloudinaryService = require("../../services/CloudinaryService");
 
 class GemstoneController {
 
-    // CREATE GEMSTONE
     static async createGemstone(req, res) {
+        const uploadedImages = [];
+
         try {
             const {
                 name,
@@ -17,14 +18,44 @@ class GemstoneController {
                 weight,
                 metal,
                 suitableFor,
-                image,
-                gallery,
                 price,
                 wearingFinger,
                 wearingDay,
                 wearingMantra,
                 status
             } = req.body;
+
+            if (!name) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Gemstone name is required"
+                });
+            }
+
+            let image = {
+                url: "",
+                public_id: ""
+            };
+
+            let gallery = [];
+
+            if (req.files?.image?.[0]) {
+                image = await CloudinaryService.uploadImage(
+                    req.files.image[0].buffer
+                );
+
+                uploadedImages.push(image);
+            }
+
+            if (req.files?.gallery?.length) {
+                gallery = await Promise.all(
+                    req.files.gallery.map(file =>
+                        CloudinaryService.uploadImage(file.buffer)
+                    )
+                );
+
+                uploadedImages.push(...gallery);
+            }
 
             const gemstone = await Gemstone.create({
                 name,
@@ -53,6 +84,13 @@ class GemstoneController {
             });
 
         } catch (error) {
+
+            await Promise.allSettled(
+                uploadedImages.map(item =>
+                    CloudinaryService.deleteImage(item.public_id)
+                )
+            );
+
             return res.status(500).json({
                 success: false,
                 message: error.message
@@ -61,7 +99,6 @@ class GemstoneController {
     }
 
 
-    // GET ALL GEMSTONES
     static async getAllGemstones(req, res) {
         try {
             const {
@@ -119,7 +156,6 @@ class GemstoneController {
     }
 
 
-    // GET SINGLE GEMSTONE
     static async getGemstoneById(req, res) {
         try {
             const gemstone = await Gemstone.findOne({
@@ -149,20 +185,14 @@ class GemstoneController {
     }
 
 
-    // UPDATE GEMSTONE
     static async updateGemstone(req, res) {
+        const uploadedImages = [];
+
         try {
-            const gemstone = await Gemstone.findOneAndUpdate(
-                {
-                    _id: req.params.id,
-                    isDeleted: false
-                },
-                req.body,
-                {
-                    new: true,
-                    runValidators: true
-                }
-            );
+            const gemstone = await Gemstone.findOne({
+                _id: req.params.id,
+                isDeleted: false
+            });
 
             if (!gemstone) {
                 return res.status(404).json({
@@ -171,9 +201,173 @@ class GemstoneController {
                 });
             }
 
+            const allowedFields = [
+                "name",
+                "slug",
+                "hindiName",
+                "planet",
+                "category",
+                "description",
+                "benefits",
+                "weight",
+                "metal",
+                "suitableFor",
+                "price",
+                "wearingFinger",
+                "wearingDay",
+                "wearingMantra",
+                "status"
+            ];
+
+            allowedFields.forEach(field => {
+                if (req.body[field] !== undefined) {
+                    gemstone[field] = req.body[field];
+                }
+            });
+
+            if (req.files?.image?.[0]) {
+                const newImage = await CloudinaryService.uploadImage(
+                    req.files.image[0].buffer
+                );
+
+                uploadedImages.push(newImage);
+
+                const oldPublicId = gemstone.image?.public_id;
+
+                gemstone.image = newImage;
+
+                await gemstone.save();
+
+                if (oldPublicId) {
+                    await CloudinaryService.deleteImage(oldPublicId);
+                }
+
+                return res.status(200).json({
+                    success: true,
+                    message: "Gemstone updated successfully",
+                    data: gemstone
+                });
+            }
+
+            if (req.files?.gallery?.length) {
+                const newGallery = await Promise.all(
+                    req.files.gallery.map(file =>
+                        CloudinaryService.uploadImage(file.buffer)
+                    )
+                );
+
+                uploadedImages.push(...newGallery);
+
+                gemstone.gallery.push(...newGallery);
+            }
+
+            await gemstone.save();
+
             return res.status(200).json({
                 success: true,
                 message: "Gemstone updated successfully",
+                data: gemstone
+            });
+
+        } catch (error) {
+
+            await Promise.allSettled(
+                uploadedImages.map(item =>
+                    CloudinaryService.deleteImage(item.public_id)
+                )
+            );
+
+            return res.status(500).json({
+                success: false,
+                message: error.message
+            });
+        }
+    }
+
+
+
+    static async deleteMainImage(req, res) {
+        try {
+            const gemstone = await Gemstone.findOne({
+                _id: req.params.id,
+                isDeleted: false
+            });
+
+            if (!gemstone) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Gemstone not found"
+                });
+            }
+
+            const publicId = gemstone.image?.public_id;
+
+            if (!publicId) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Main image not found"
+                });
+            }
+
+            gemstone.image = {
+                url: "",
+                public_id: ""
+            };
+
+            await gemstone.save();
+
+            await CloudinaryService.deleteImage(publicId);
+
+            return res.status(200).json({
+                success: true,
+                message: "Main image deleted successfully"
+            });
+
+        } catch (error) {
+            return res.status(500).json({
+                success: false,
+                message: error.message
+            });
+        }
+    }
+
+
+    static async deleteGalleryImage(req, res) {
+        try {
+            const { id, imageId } = req.params;
+
+            const gemstone = await Gemstone.findOne({
+                _id: id,
+                isDeleted: false
+            });
+
+            if (!gemstone) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Gemstone not found"
+                });
+            }
+
+            const image = gemstone.gallery.id(imageId);
+
+            if (!image) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Gallery image not found"
+                });
+            }
+
+            const publicId = image.public_id;
+
+            gemstone.gallery.pull(imageId);
+
+            await gemstone.save();
+
+            await CloudinaryService.deleteImage(publicId);
+
+            return res.status(200).json({
+                success: true,
+                message: "Gallery image deleted successfully",
                 data: gemstone
             });
 
@@ -186,7 +380,6 @@ class GemstoneController {
     }
 
 
-    // DELETE GEMSTONE (SOFT DELETE)
     static async deleteGemstone(req, res) {
         try {
             const gemstone = await Gemstone.findOneAndUpdate(
@@ -223,7 +416,6 @@ class GemstoneController {
     }
 
 
-    // CHANGE GEMSTONE STATUS
     static async updateGemstoneStatus(req, res) {
         try {
             const { status } = req.body;
@@ -233,9 +425,7 @@ class GemstoneController {
                     _id: req.params.id,
                     isDeleted: false
                 },
-                {
-                    status
-                },
+                { status },
                 {
                     new: true,
                     runValidators: true
@@ -262,7 +452,6 @@ class GemstoneController {
             });
         }
     }
-
 }
 
 module.exports = GemstoneController;

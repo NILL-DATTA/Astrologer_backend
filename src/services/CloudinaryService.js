@@ -1,4 +1,6 @@
-const cloudinary = require("../config/cloudinary.config");
+
+const CloudinaryConfig = require("../config/cloudinary.config");
+const cloudinary = CloudinaryConfig.connect();
 const { Readable } = require("stream");
 
 class CloudinaryService {
@@ -31,7 +33,7 @@ class CloudinaryService {
         return cloudinary.uploader.destroy(publicId);
     }
 
-    static async deleteMultipleImages(publicIds) {
+    static async deleteMultipleImages(publicIds = []) {
         const ids = publicIds.filter(Boolean);
 
         if (!ids.length) return [];

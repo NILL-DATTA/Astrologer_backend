@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -18,15 +19,9 @@ router.post(
     GemstoneController.createGemstone
 );
 
-router.get(
-    "/gemstones/all",
-    GemstoneController.getAllGemstones
-);
+router.get("/gemstones/all", GemstoneController.getAllGemstones);
 
-router.get(
-    "/gemstones/:id",
-    GemstoneController.getGemstoneById
-);
+router.get("/gemstones/:id", GemstoneController.getGemstoneById);
 
 router.put(
     "/gemstones/:id",
@@ -38,20 +33,9 @@ router.put(
     GemstoneController.updateGemstone
 );
 
-router.delete(
-    "/gemstones/:id/image",
-    GemstoneController.deleteMainImage
-);
-
-router.delete(
-    "/gemstones/:id/gallery/:imageId",
-    GemstoneController.deleteGalleryImage
-);
-
-router.delete(
-    "/gemstones/:id",
-    GemstoneController.deleteGemstone
-);
+router.delete("/:id/image", GemstoneController.deleteMainImage);
+router.delete("/:id/gallery/:imageId", GemstoneController.deleteGalleryImage);
+router.delete("/:id", GemstoneController.deleteGemstone);
 
 router.patch(
     "/gemstones/:id/status",

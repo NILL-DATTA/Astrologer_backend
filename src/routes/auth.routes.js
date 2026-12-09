@@ -121,6 +121,60 @@ router.post(
     "/login",
     AuthController.loginUser
 );
+
+/**
+ * @swagger
+ * /auth/guest-login:
+ *   post:
+ *     summary: Guest login
+ *     description: Create a temporary guest session without email or password. Guest account auto-deletes after 24 hours.
+ *     tags:
+ *       - Authentication
+ *
+ *     responses:
+ *       201:
+ *         description: Guest logged in successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Guest login successful
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user:
+ *                       type: object
+ *                       properties:
+ *                         id:
+ *                           type: string
+ *                           example: 665f1c2e8a1b2c3d4e5f6a7b
+ *                         name:
+ *                           type: string
+ *                           example: Guest_a1b2c3d4e5f6
+ *                         role:
+ *                           type: string
+ *                           example: guest
+ *                         isGuest:
+ *                           type: boolean
+ *                           example: true
+ *                     accessToken:
+ *                       type: string
+ *                       example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *                     refreshToken:
+ *                       type: string
+ *                       example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *
+ *       500:
+ *         description: Internal server error
+ */
+router.post("/guest-login", AuthController.guestLogin);
+
 router.get("/verify-email/:token", AuthController.verifyEmail);
 
 router.post("/refresh-token", AuthController.refreshToken);

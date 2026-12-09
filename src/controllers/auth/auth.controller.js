@@ -235,6 +235,62 @@ class AuthController {
         });
     });
 
+    static guestLogin = asyncHandler(async (req, res) => {
+        const guestId = crypto.randomBytes(6).toString("hex");
+
+        const guest = await User.create({
+            name: `Guest_${guestId}`,
+            email: `guest_${guestId}@guest.local`,
+            phone: `guest_${guestId}`, // phone unique/required hole placeholder
+            role: "guest",
+            isGuest: true,
+            isVerified: true, // refreshToken check e pass korar jonno
+            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24h por auto delete
+        });
+
+        const accessToken = jwt.sign(
+            {
+                id: guest._id.toString(),
+                email: guest.email,
+                role: guest.role,
+                isGuest: true,
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: process.env.GUEST_ACCESS_TOKEN_EXPIRES_IN || "2h",
+            }
+        );
+
+        const refreshToken = jwt.sign(
+            {
+                id: guest._id.toString(),
+            },
+            process.env.REFRESH_TOKEN_SECRET,
+            {
+                expiresIn: process.env.GUEST_REFRESH_TOKEN_EXPIRES_IN || "1d",
+            }
+        );
+
+        guest.refreshToken = refreshToken;
+        await guest.save();
+
+        return apiSuccess(
+            res,
+            "Guest login successful",
+            {
+                user: {
+                    id: guest._id,
+                    name: guest.name,
+                    role: guest.role,
+                    isGuest: true,
+                },
+                accessToken,
+                refreshToken,
+            },
+            201
+        );
+    });
+
     static logoutUser = asyncHandler(async (req, res) => {
         const { refreshToken } = req.body;
 

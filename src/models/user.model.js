@@ -18,19 +18,33 @@ const userSchema = new mongoose.Schema(
 
         phone: {
             type: String,
-            required: true,
+            required: function () {
+                return !this.isGuest;
+            },
         },
 
         password: {
             type: String,
-            required: true,
+            required: function () {
+                return !this.isGuest;
+            },
         },
 
 
         role: {
             type: String,
-            enum: ["user", "astrologer", "admin"],
+            enum: ["user", "astrologer", "admin", "guest"],
             default: "user",
+        },
+
+        isGuest: {
+            type: Boolean,
+            default: false,
+        },
+
+        expiresAt: {
+            type: Date,
+            default: undefined,
         },
 
         isVerified: {
@@ -57,5 +71,7 @@ const userSchema = new mongoose.Schema(
         timestamps: true,
     }
 );
+
+userSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.model("User", userSchema);

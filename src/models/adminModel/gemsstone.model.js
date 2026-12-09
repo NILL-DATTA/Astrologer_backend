@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const gemstoneSchema = new mongoose.Schema(
@@ -76,13 +75,20 @@ const gemstoneSchema = new mongoose.Schema(
     ],
 
     image: {
-      type: String,
-      default: ""
+      url: {
+        type: String,
+        default: ""
+      },
+      public_id: {
+        type: String,
+        default: ""
+      }
     },
 
     gallery: [
       {
-        type: String
+        url: { type: String },
+        public_id: { type: String }
       }
     ],
 

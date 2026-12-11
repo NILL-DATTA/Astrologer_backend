@@ -14,8 +14,8 @@ const appointmentSchema = new mongoose.Schema(
             required: true
         },
 
-        date: { type: String, required: true },
-        timeSlot: { type: String, required: true },
+        date: { type: String, required: true },       
+        timeSlot: { type: String, required: true },   
 
         note: { type: String, trim: true, default: "" },
 
@@ -39,6 +39,15 @@ appointmentSchema.index(
         partialFilterExpression: { status: { $in: ["pending", "approved"] } }
     }
 );
+
+appointmentSchema.index(
+    { astrologer: 1, date: 1, timeSlot: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { status: "approved" }
+    }
+);
+
 appointmentSchema.index({ user: 1, createdAt: -1 });
 appointmentSchema.index({ status: 1, createdAt: -1 });
 

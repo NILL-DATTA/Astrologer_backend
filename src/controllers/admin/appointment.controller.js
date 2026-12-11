@@ -1,7 +1,7 @@
 const asyncHandler = require("express-async-handler");
 const Appointment = require("../../models/appointment.model");
-const AppointmentValidation = require("../../validations/appointment.validation");
-const MailService = require("../../services/MailService");
+const AppointmentValidation = require("../../validations/slot.validation");
+const MailService = require("../../config/mailService.config");
 
 class AdminAppointmentController {
 

@@ -1,21 +1,35 @@
 const express = require("express");
 const router = express.Router();
 
-const authMiddleware = require("../middlewares/auth.middleware");
-const adminAuth = require("../middlewares/adminAuth.middleware");
+
 const UserAppointmentController = require("../controllers/astrology/appointment.controller");
+const verifyAccessToken = require("../middlewares/verify.middleware");
+const RoleMiddleware = require("../middlewares/auth.middleware");
 const AdminAppointmentController = require("../controllers/admin/appointment.controller");
 
 
 
-router.get("/appointments/slots", authMiddleware, UserAppointmentController.getAvailableSlots);
-router.get("/appointments/my", authMiddleware, UserAppointmentController.getMyAppointments);
-router.post("/appointments", authMiddleware, UserAppointmentController.applyAppointment);
-router.patch("/appointments/:id/cancel", authMiddleware, UserAppointmentController.cancelAppointment);
+/* USER */
+router.get("/appointments/slots", verifyAccessToken, UserAppointmentController.getAvailableSlots);
+router.get("/appointments/my", verifyAccessToken, UserAppointmentController.getMyAppointments);
+router.post("/appointments", verifyAccessToken, UserAppointmentController.applyAppointment);
+router.patch("/appointments/:id/cancel", verifyAccessToken, UserAppointmentController.cancelAppointment);
 
-
-router.get("/admin/appointments", adminAuth, AdminAppointmentController.getAppointments);
-router.patch("/admin/appointments/:id/approve", adminAuth, AdminAppointmentController.approveAppointment);
-router.patch("/admin/appointments/:id/reject", adminAuth, AdminAppointmentController.rejectAppointment);
+/* ADMIN */
+router.get(
+    "/admin/appointments",
+    verifyAccessToken, RoleMiddleware.validateRole,
+    AdminAppointmentController.getAppointments
+);
+router.patch(
+    "/admin/appointments/:id/approve",
+    verifyAccessToken, RoleMiddleware.validateRole,
+    AdminAppointmentController.approveAppointment
+);
+router.patch(
+    "/admin/appointments/:id/reject",
+    verifyAccessToken, RoleMiddleware.validateRole,
+    AdminAppointmentController.rejectAppointment
+);
 
 module.exports = router;

@@ -6,7 +6,11 @@ const Astrologer = require("../../models/adminModel/astrolger.model");
 
 const AppointmentValidation = require("../../validations/appointment.validation");
 const MailService = require("../../config/mailService.config");
-const SlotService = require("../../services/slotService");
+const SlotService = require("../../services/slotService"); 
+
+const CANCELLED_TTL_MS = 2 * 24 * 60 * 60 * 1000; 
+const MAX_PENDING = 5;                          
+const STATUSES = ["pending", "approved", "rejected", "cancelled"];
 
 class UserAppointmentController {
 
@@ -41,6 +45,19 @@ class UserAppointmentController {
 
         if (await SlotService.isSlotBooked(value.astrologer, value.date, value.timeSlot)) {
             return res.status(409).json({ success: false, message: "This slot is already booked" });
+        }
+
+        // spam rokhar jonno pending limit
+        const pendingCount = await Appointment.countDocuments({
+            user: user._id,
+            status: "pending"
+        });
+
+        if (pendingCount >= MAX_PENDING) {
+            return res.status(429).json({
+                success: false,
+                message: "You have too many pending requests. Please wait for approval."
+            });
         }
 
         let appointment;
@@ -95,8 +112,7 @@ class UserAppointmentController {
         const filter = { user: UserAppointmentController.#userId(req) };
 
         if (req.query.status) {
-            const allowed = ["pending", "approved", "rejected", "cancelled"];
-            if (!allowed.includes(req.query.status)) {
+            if (!STATUSES.includes(req.query.status)) {
                 return res.status(400).json({ success: false, message: "Invalid status" });
             }
             filter.status = req.query.status;
@@ -122,8 +138,11 @@ class UserAppointmentController {
                 user: UserAppointmentController.#userId(req),
                 status: "pending"
             },
-            { status: "cancelled" },
-            { new: true }
+            {
+                status: "cancelled",
+                expireAt: new Date(Date.now() + CANCELLED_TTL_MS)
+            },
+            { returnDocument: "after" }
         );
 
         if (!appointment) {

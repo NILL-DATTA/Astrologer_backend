@@ -1,19 +1,35 @@
-const User = require("../../models/user.model");
 const asyncHandler = require("express-async-handler");
+
+const Appointment = require("../../models/appointment.model");
+const User = require("../../models/user.model");
+const Astrologer = require("../../models/adminModel/astrolger.model");
+
+const AppointmentValidation = require("../../validations/appointment.validation");
+const MailService = require("../../config/mailService.config");
+const SlotService = require("../../services/slotService");
+
 class UserAppointmentController {
 
-    static async #getUser(req) {
-        const userId = req.user.id || req.user._id || req.user.userId;
-        return User.findById(userId).select("name email");
+    static #userId(req) {
+        return req.user.id || req.user._id || req.user.userId;
     }
 
+    // APPLY
     static applyAppointment = asyncHandler(async (req, res) => {
         const { error, value } = AppointmentValidation.createSchema.validate(req.body);
         if (error) {
             return res.status(400).json({ success: false, message: error.details[0].message });
         }
 
-        const user = await UserAppointmentController.#getUser(req);
+        if (!SlotService.isValidDate(value.date)) {
+            return res.status(400).json({ success: false, message: "Invalid date" });
+        }
+
+        if (!SlotService.isFutureSlot(value.date, value.timeSlot)) {
+            return res.status(400).json({ success: false, message: "Please select a future date and time" });
+        }
+
+        const user = await User.findById(UserAppointmentController.#userId(req)).select("name email");
         if (!user) {
             return res.status(401).json({ success: false, message: "User not found" });
         }
@@ -23,26 +39,20 @@ class UserAppointmentController {
             return res.status(404).json({ success: false, message: "Astrologer not found" });
         }
 
-        if (!SlotService.isFutureSlot(value.date, value.timeSlot)) {
-            return res.status(400).json({ success: false, message: "Please select a future date and time" });
-        }
-
         if (await SlotService.isSlotBooked(value.astrologer, value.date, value.timeSlot)) {
             return res.status(409).json({ success: false, message: "This slot is already booked" });
         }
 
-        const duplicate = await Appointment.exists({
-            user: user._id,
-            astrologer: value.astrologer,
-            date: value.date,
-            timeSlot: value.timeSlot,
-            status: { $in: ["pending", "approved"] }
-        });
-        if (duplicate) {
-            return res.status(409).json({ success: false, message: "You already applied for this slot" });
+        let appointment;
+        try {
+            appointment = await Appointment.create({ ...value, user: user._id });
+        } catch (err) {
+            // unique index: same user same slot e already pending/approved
+            if (err.code === 11000) {
+                return res.status(409).json({ success: false, message: "You already applied for this slot" });
+            }
+            throw err;
         }
-
-        const appointment = await Appointment.create({ ...value, user: user._id });
 
         MailService.appointmentApplied(user, {
             astrologerName: astrologer.name,
@@ -57,10 +67,40 @@ class UserAppointmentController {
         });
     });
 
+
+    // AVAILABLE SLOTS
+    static getAvailableSlots = asyncHandler(async (req, res) => {
+        const { astrologerId, date } = req.query;
+
+        if (!SlotService.isValidObjectId(astrologerId)) {
+            return res.status(400).json({ success: false, message: "Invalid astrologerId" });
+        }
+
+        if (!SlotService.isValidDate(date)) {
+            return res.status(400).json({ success: false, message: "Invalid date, use YYYY-MM-DD" });
+        }
+
+        if (!(await SlotService.isActiveAstrologer(astrologerId))) {
+            return res.status(404).json({ success: false, message: "Astrologer not found" });
+        }
+
+        const slots = await SlotService.getAvailableSlots(astrologerId, date);
+
+        return res.status(200).json({ success: true, data: slots });
+    });
+
+
+    // MY APPOINTMENTS
     static getMyAppointments = asyncHandler(async (req, res) => {
-        const userId = req.user.id || req.user._id || req.user.userId;
-        const filter = { user: userId };
-        if (req.query.status) filter.status = req.query.status;
+        const filter = { user: UserAppointmentController.#userId(req) };
+
+        if (req.query.status) {
+            const allowed = ["pending", "approved", "rejected", "cancelled"];
+            if (!allowed.includes(req.query.status)) {
+                return res.status(400).json({ success: false, message: "Invalid status" });
+            }
+            filter.status = req.query.status;
+        }
 
         const appointments = await Appointment.find(filter)
             .populate("astrologer", "name")
@@ -69,11 +109,19 @@ class UserAppointmentController {
         return res.status(200).json({ success: true, data: appointments });
     });
 
+
+    // CANCEL
     static cancelAppointment = asyncHandler(async (req, res) => {
-        const userId = req.user.id || req.user._id || req.user.userId;
+        if (!SlotService.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid appointment id" });
+        }
 
         const appointment = await Appointment.findOneAndUpdate(
-            { _id: req.params.id, user: userId, status: "pending" },
+            {
+                _id: req.params.id,
+                user: UserAppointmentController.#userId(req),
+                status: "pending"
+            },
             { status: "cancelled" },
             { new: true }
         );
@@ -82,21 +130,11 @@ class UserAppointmentController {
             return res.status(404).json({ success: false, message: "Pending appointment not found" });
         }
 
-        return res.status(200).json({ success: true, message: "Appointment cancelled", data: appointment });
-    });
-
-    static getAvailableSlots = asyncHandler(async (req, res) => {
-        const { astrologerId, date } = req.query;
-
-        if (!astrologerId || !SlotService.isValidDate(date)) {
-            return res.status(400).json({
-                success: false,
-                message: "astrologerId and date (YYYY-MM-DD) are required"
-            });
-        }
-
-        const slots = await SlotService.getAvailableSlots(astrologerId, date);
-        return res.status(200).json({ success: true, data: slots });
+        return res.status(200).json({
+            success: true,
+            message: "Appointment cancelled",
+            data: appointment
+        });
     });
 }
 

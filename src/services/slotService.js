@@ -1,4 +1,6 @@
+const mongoose = require("mongoose");
 const Appointment = require("../models/appointment.model");
+const Astrologer = require("../models/adminModel/astrolger.model");
 
 class SlotService {
     static SLOTS = [
@@ -9,13 +11,30 @@ class SlotService {
 
     static DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
+    static isValidObjectId(id) {
+        return mongoose.Types.ObjectId.isValid(id) && String(id).length === 24;
+    }
+
     static isValidDate(date) {
-        return this.DATE_REGEX.test(date || "");
+        if (!this.DATE_REGEX.test(date || "")) return false;
+
+        const [y, m, d] = date.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+
+        return (
+            dt.getUTCFullYear() === y &&
+            dt.getUTCMonth() === m - 1 &&
+            dt.getUTCDate() === d
+        );
     }
 
     static isFutureSlot(date, timeSlot) {
         const start = timeSlot.split("-")[0];
         return new Date(`${date}T${start}:00+05:30`) > new Date();
+    }
+
+    static async isActiveAstrologer(astrologerId) {
+        return Astrologer.exists({ _id: astrologerId, isActive: true });
     }
 
     static async isSlotBooked(astrologerId, date, timeSlot) {

@@ -1,12 +1,29 @@
 const asyncHandler = require("express-async-handler");
+
 const Appointment = require("../../models/appointment.model");
-const AppointmentValidation = require("../../validations/slot.validation");
+const AppointmentValidation = require("../../validations/appointment.validation");
 const MailService = require("../../config/mailService.config");
+const SlotService = require("../../services/slotService");
 
 class AdminAppointmentController {
 
+    static STATUSES = ["pending", "approved", "rejected", "cancelled"];
+
+    // LIST
     static getAppointments = asyncHandler(async (req, res) => {
         const { page = 1, limit = 10, status, astrologer, date } = req.query;
+
+        if (status && !AdminAppointmentController.STATUSES.includes(status)) {
+            return res.status(400).json({ success: false, message: "Invalid status" });
+        }
+
+        if (astrologer && !SlotService.isValidObjectId(astrologer)) {
+            return res.status(400).json({ success: false, message: "Invalid astrologer id" });
+        }
+
+        if (date && !SlotService.isValidDate(date)) {
+            return res.status(400).json({ success: false, message: "Invalid date, use YYYY-MM-DD" });
+        }
 
         const filter = {};
         if (status) filter.status = status;
@@ -39,7 +56,12 @@ class AdminAppointmentController {
     });
 
 
+    // APPROVE
     static approveAppointment = asyncHandler(async (req, res) => {
+        if (!SlotService.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid appointment id" });
+        }
+
         const { error, value } = AppointmentValidation.approveSchema.validate(req.body);
         if (error) {
             return res.status(400).json({ success: false, message: error.details[0].message });
@@ -50,7 +72,7 @@ class AdminAppointmentController {
             appointment = await Appointment.findOneAndUpdate(
                 { _id: req.params.id, status: "pending" },
                 { ...value, status: "approved", reviewedAt: new Date() },
-                { new: true }
+                { returnDocument: "after" }
             )
                 .populate("user", "name email")
                 .populate("astrologer", "name");
@@ -65,10 +87,7 @@ class AdminAppointmentController {
         }
 
         if (!appointment) {
-            return res.status(404).json({
-                success: false,
-                message: "Pending appointment not found"
-            });
+            return res.status(404).json({ success: false, message: "Pending appointment not found" });
         }
 
         MailService.appointmentApproved(appointment.user, {
@@ -87,7 +106,12 @@ class AdminAppointmentController {
     });
 
 
+    // REJECT
     static rejectAppointment = asyncHandler(async (req, res) => {
+        if (!SlotService.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid appointment id" });
+        }
+
         const { error, value } = AppointmentValidation.rejectSchema.validate(req.body);
         if (error) {
             return res.status(400).json({ success: false, message: error.details[0].message });
@@ -96,16 +120,13 @@ class AdminAppointmentController {
         const appointment = await Appointment.findOneAndUpdate(
             { _id: req.params.id, status: "pending" },
             { adminNote: value.adminNote, status: "rejected", reviewedAt: new Date() },
-            { new: true }
+            { returnDocument: "after" }
         )
             .populate("user", "name email")
             .populate("astrologer", "name");
 
         if (!appointment) {
-            return res.status(404).json({
-                success: false,
-                message: "Pending appointment not found"
-            });
+            return res.status(404).json({ success: false, message: "Pending appointment not found" });
         }
 
         MailService.appointmentRejected(appointment.user, {
